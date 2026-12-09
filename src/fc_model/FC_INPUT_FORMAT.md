@@ -617,6 +617,9 @@ Notes:
 | 8 | C3 | MURNAGHAN |
 | 9 | C4 | MURNAGHAN |
 | 10 | C5 | MURNAGHAN |
+| 11 | ORTOTHROPIC_EX | HOOK_ORTHOTROPIC |
+| 12 | ORTOTHROPIC_EY | HOOK_ORTHOTROPIC |
+| 13 | ORTOTHROPIC_EZ | HOOK_ORTHOTROPIC |
 | 16 | E_T | HOOK_TRANSVERSAL_ISOTROPIC |
 | 17 | E_L | HOOK_TRANSVERSAL_ISOTROPIC |
 | 18 | PR_T | HOOK_TRANSVERSAL_ISOTROPIC |
@@ -1828,6 +1831,7 @@ Verified against `FCMaterial.encode/decode` (`fc_materials.py`), `FCData.encode/
 - For a constant or formula, `const_types[i]` is an integer code and `const_dep[i]` is an empty string. `const_dep_size[i]` is zero.
 - For a table, `const_types[i]` is an array of dependency codes, even for a single argument column. `const_dep[i]` is a JSON array of Base64 strings, one per argument column in the same order. `constants[i]` contains the separately encoded dependent values; `const_dep_size[i]` is the number of rows.
 - Loads, restraints, and initial conditions use the same `FCData` representation: `data[i]` corresponds to `constants[i]`, `dependency_type[i]` to `const_types[i]`, `dep_var_num[i]` to `const_dep[i]`, and `dep_var_size[i]` to `const_dep_size[i]`.
+- For a scalar component with `dependency_type[i] = ""`, fc-model reads an empty value as the constant 0.0 and a supplied value as a constant. On export it writes dependency type 0 and the encoded numeric value.
 - Empty numerical components encode as `""`; formulas remain strings. The earlier specification also describes `dependency_type[i] = ""` for inactive load/restraint components and requires initial-condition `data` to align with `flag`; those are component-layout rules, not instructions to encode the outer JSON containers.
 - `dep_var_num` holds argument payloads, while `dep_var_size` holds row counts. The earlier descriptions that called both fields row counts are incorrect.
 

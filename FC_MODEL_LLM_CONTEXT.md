@@ -7,7 +7,7 @@ Use only the public re-exports from the `fc_model` package root. Do not import f
 
 ### Versions and compatibility
 
-- Current version: **1.2.0** (read from `VERSION`).
+- Current version: **1.3.1** (read from `VERSION`).
 - Python: ≥ 3.8.
 - Runtime dependency: `numpy ≥ 1.20`.
 - PEP 561 (`py.typed`) — first-party types available to static analysis tools.
@@ -218,6 +218,7 @@ class FCMaterialProperty:
 ```
 elasticity:  0=YOUNG_MODULE, 1=POISSON_RATIO, 2=SHEAR_MODULUS, 3=BULK_MODULUS,
              4=MU, 5=ALPHA, 6=BETA, 7=LAME_MODULE, 8..10=C3..C5,
+             11=ORTOTHROPIC_EX, 12=ORTOTHROPIC_EY, 13=ORTOTHROPIC_EZ,
              16..20=E_T/E_L/PR_T/PR_TL/G_TL, 21..26=G12/G23/G13/PRXY/PRYZ/PRXZ,
              27..29=C1/C2/D, 82..102=C_1111..C_3333
 common:      0=DENSITY, 1=STRUCTURAL_DAMPING_RATIO, 2=MASS_DAMPING_RATIO, 3=STIFFNESS_DAMPING_RATIO
@@ -248,6 +249,8 @@ Inverse lookups: `FC_MATERIAL_PROPERTY_NAMES_CODES`, `FC_MATERIAL_PROPERTY_TYPES
 ---
 
 ### FCData — Dependency representation
+
+An empty scalar dependency type decodes as CONSTANT. An empty value in that component becomes 0.0.
 
 ```python
 class FCData:
@@ -588,6 +591,9 @@ json_str = json.dumps(data, indent=2)
 ```
 
 ### Normalize IDs (compress)
+
+For load targets, `compress()` remaps nodal IDs with the node map and volume load IDs with the element map. For faces, shell faces and edges it updates only the element ID in each pair. Point coordinates and the selector `"all"` are preserved.
+
 ```python
 m = FCModel.load("messy_ids.fc")
 m.compress()   # All entity IDs become [1, 2, 3, ...]; all cross-references updated

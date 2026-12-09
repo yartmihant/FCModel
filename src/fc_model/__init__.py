@@ -110,9 +110,11 @@ _FACE_SEGMENT_LOAD_TYPES: frozenset[str] = frozenset({
 })
 
 
-def _is_face_segment_load(load_type: str) -> bool:
-    """True if load's apply_to contains (element_id, face/edge_id) pairs."""
-    return load_type in _FACE_SEGMENT_LOAD_TYPES
+_ELEMENT_LOAD_TYPES = frozenset({
+    'GravityMassForce', 'VolumeHeatSource', 'VolumeFluidSource', 'VolumeGravityMassForce',
+})
+_POINT_LOAD_TYPES = frozenset({'PointDeadForce', 'PointTrackingForce', 'PointHydrodynamicForce'})
+_NON_NODAL_LOAD_TYPES = _FACE_SEGMENT_LOAD_TYPES | _ELEMENT_LOAD_TYPES | _POINT_LOAD_TYPES
 
 
 class FCModel:
@@ -452,7 +454,7 @@ class FCModel:
                 elem.nodes = [node_map[n] for n in elem.nodes]
 
             for load in self.loads:
-                if not _is_face_segment_load(load.type):
+                if load.type not in _NON_NODAL_LOAD_TYPES:
                     load.apply.remap(node_map)
             for rest in self.restraints:
                 rest.apply.remap(node_map)
@@ -481,8 +483,10 @@ class FCModel:
                     elem.parent_id = elem_map[elem.parent_id]
 
             for load in self.loads:
-                if _is_face_segment_load(load.type):
+                if load.type in _FACE_SEGMENT_LOAD_TYPES:
                     load.apply.remap_pairs(elem_map)
+                elif load.type in _ELEMENT_LOAD_TYPES:
+                    load.apply.remap(elem_map)
 
             for ss in self.sidesets.values():
                 ss.apply.remap_pairs(elem_map)

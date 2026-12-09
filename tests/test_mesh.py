@@ -168,10 +168,10 @@ class TestElementConstants:
         assert t['nodes_count'] == 4
         assert t['order'] == 1
         assert t['nodes_coords'] == [
-            [0.0, 1.0, 0.0, 0.0],
-            [1.0, 0.0, 0.0, 0.0],
-            [0.0, 0.0, 1.0, 0.0],
-            [0.0, 0.0, 0.0, 1.0],
+            [0.0, 1.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 0.0, 1.0],
+            [0.0, 0.0, 0.0],
         ]
         assert t['vertices_count'] == 4
         assert t['faces'] == [[0, 2, 3], [1, 2, 3], [0, 1, 3], [0, 1, 2]]

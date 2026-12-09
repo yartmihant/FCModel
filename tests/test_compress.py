@@ -62,8 +62,8 @@ def _make_model_with_gaps() -> FCModel:
     }))
 
     # Load referencing node IDs and cs
-    load = m.add_load("P", "FaceDeadStress", [10, 20, 30], cs_id=5,
-                       data=[FCData.constant(1.0)])
+    load = m.add_load("F", "NodeForce", [10, 20, 30], cs_id=5,
+                      data=[FCData.constant(x) for x in (1, 0, 0, 0, 0, 0)])
     load.id = 5
 
     # Restraint referencing node IDs
@@ -343,6 +343,48 @@ class TestCompressSets:
         assert list(m.sidesets.keys()) == [1]
         assert m.sidesets[1].id == 1
         assert m.sidesets[1].name == "ss_gap"
+
+
+@pytest.fixture
+def overlapping_ids() -> FCModel:
+    model = FCModel()
+    model.mesh.nodes_ids = np.array([3, 10, 20, 30], dtype=np.int32)
+    model.mesh.nodes_xyz = np.eye(4, 3)
+    for element_id in (20, 10):
+        model.mesh.add(FCElement({
+            'id': element_id, 'type': 'TETRA4', 'nodes': [3, 10, 20, 30],
+            'parent_id': 0, 'block': 1, 'order': 1,
+        }))
+    return model
+
+
+@pytest.mark.parametrize("load_type", [
+    "GravityMassForce", "VolumeHeatSource", "VolumeFluidSource", "VolumeGravityMassForce",
+])
+def test_compress_volume_load(overlapping_ids: FCModel, load_type: str) -> None:
+    model = overlapping_ids
+    load = model.add_load("volume", load_type, [20, 10, 20])
+    model.compress()
+    np.testing.assert_array_equal(load.apply.data, [1, 2, 1])
+
+
+@pytest.mark.parametrize("load_type", ["PointDeadForce", "PointTrackingForce", "PointHydrodynamicForce"])
+def test_compress_point_load(overlapping_ids: FCModel, load_type: str) -> None:
+    model = overlapping_ids
+    points = np.array([[10, 20, 3], [30, -5, 0]], dtype=np.int32)
+    load = model.add_load("points", load_type, points)
+    before = load.apply.encode()
+    model.compress()
+    np.testing.assert_array_equal(load.apply.data, points)
+    assert load.apply.encode() == before
+
+
+@pytest.mark.parametrize("load_type", ["FaceDeadStress", "SegmentDeadStress", "ShellHeatfluxTop"])
+def test_compress_face_or_edge_load(overlapping_ids: FCModel, load_type: str) -> None:
+    model = overlapping_ids
+    load = model.add_load("surface", load_type, np.array([[20, 3], [10, 0]]))
+    model.compress()
+    np.testing.assert_array_equal(load.apply.data, [[1, 3], [2, 0]])
 
 
 class TestCompressFormulaApply:

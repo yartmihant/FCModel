@@ -35,6 +35,14 @@ class TestFCDataFormula:
 
 
 class TestFCDataEncodeDecode:
+    @pytest.mark.parametrize("value", [None, 2.5])
+    def test_empty_dependency_type(self, value):
+        raw = "" if value is None else FCData.constant(value).encode()[0]
+        expected = FCData.constant(0.0 if value is None else value)
+        decoded = FCData.decode(raw, "", "")
+        assert decoded.type == "CONSTANT"
+        assert decoded.encode() == expected.encode()
+
     def test_constant_roundtrip(self):
         d = FCData.constant(100.0)
         encoded_val, encoded_type, encoded_dep = d.encode()

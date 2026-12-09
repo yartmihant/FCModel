@@ -92,6 +92,11 @@ class FCData:
             return cls(value, "TABLE", table)
 
         elif (isinstance(dep_type, int) or isinstance(dep_type, str)) and isinstance(dep_data, str):
+            if dep_type == "":
+                # Fidesys writes an unused component as an empty type/value pair.
+                if isinstance(data, str) and data == "":
+                    return cls.constant(0.0)
+                dep_type = 0
             val_type:Literal['formula', 'array', 'null'] = 'formula' if dep_type == 6 else 'array'
             value = FCValue.decode(data, dtype(float64), val_type)
             type_str = FC_DEPENDENCY_TYPES_KEYS.get(dep_type, str(dep_type)) if isinstance(dep_type, int) else dep_type

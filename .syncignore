@@ -1,1 +1,76 @@
+# Начальные правила SyncBase. Этот файл можно редактировать для своего проекта.
+# Каталоги без указания пути исключаются на любой глубине.
+# Системы контроля версий
+.git/
+.hg/
+.svn/
+# Python: окружения и кэши
+.venv/
+venv/
+.tox/
+.nox/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.ipynb_checkpoints/
+# JavaScript: зависимости и кэши сборщиков
+node_modules/
+.npm/
+.pnpm-store/
+.next/
+.nuxt/
+.svelte-kit/
+.parcel-cache/
+.turbo/
+# Локальные настройки IDE
+.idea/
+.vscode/
+# Служебные файлы ОС и временные файлы редакторов
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# Общие правила из ProjectTemplate
 .git
+.hg
+.svn
+.syncbase
+.sync_cache
+.sync_cache.*.tmp
+.project_cache.json
+.env
+.env.*
+*.env
+.envrc
+!.env.example
+!.env.sample
+!.env.template
+!*.example.env
+!*.sample.env
+!*.template.env
+config.local
+*.local.cfg
+*.local.conf
+*.local.ini
+*.local.json
+*.local.toml
+*.local.yaml
+*.local.yml
+.aws/
+.ssh/
+.secrets/
+.netrc
+*.key
+*.p12
+*.pfx
+virtualenv/
+.conda/
+.cache/
+.gradle/

@@ -69,6 +69,19 @@ class TestFCMaterialAddProperty:
 
 
 class TestFCMaterialEncodeDecode:
+    def test_orthotropic_moduli_roundtrip(self):
+        names = ["ORTOTHROPIC_EX", "ORTOTHROPIC_EY", "ORTOTHROPIC_EZ"]
+        material = FCMaterial()
+        for i, name in enumerate(names):
+            material.add_property("elasticity", name, 10.0 + i, "HOOK_ORTHOTROPIC")
+        raw = material.encode()
+        assert "elasticity" in raw
+        assert raw["elasticity"][0]["const_names"] == [11, 12, 13]
+        decoded = FCMaterial.decode(raw)
+        assert [p.name for p in decoded.properties["elasticity"][0]] == names
+        assert decoded.encode() == raw
+        assert "VOIGT_YOUNG_MODULE" not in FC_MATERIAL_PROPERTY_NAMES_CODES["elasticity"]
+
     def test_roundtrip(self):
         m = FCMaterial(id=5, name="Titanium")
         m.add_property("common", "DENSITY", 4500.0, "USUAL")

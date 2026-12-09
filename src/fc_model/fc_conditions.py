@@ -1,5 +1,5 @@
 from typing import Dict, Union, cast
-from typing import List, Optional, TypedDict
+from typing import List, Literal, Optional, TypedDict
 from numpy import dtype
 
 from .fc_data import FCData
@@ -106,7 +106,7 @@ class FCSrcLoadStrict(TypedDict):
     data: List[str]
     dep_var_num: List[Union[str, List[str]]]
     dep_var_size: List[int]
-    dependency_type: List[Union[int, List[int]]]
+    dependency_type: List[Union[int, Literal[""], List[int]]]
 
 class FCSrcLoad(FCSrcLoadStrict, total=False):
     cs: int

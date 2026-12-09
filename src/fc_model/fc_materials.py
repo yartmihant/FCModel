@@ -35,7 +35,9 @@ FC_MATERIAL_PROPERTY_NAMES_KEYS: Dict[FCMaterialPropertiesTypeLiteral, Dict[Unio
         8: "C3",                   # MURNAGHAN
         9: "C4",                   # MURNAGHAN
         10: "C5",                  # MURNAGHAN
-        11: "VOIGT_YOUNG_MODULE",  # VOIGT
+        11: "ORTOTHROPIC_EX",     # HOOK_ORTHOTROPIC
+        12: "ORTOTHROPIC_EY",     # HOOK_ORTHOTROPIC
+        13: "ORTOTHROPIC_EZ",     # HOOK_ORTHOTROPIC
         16: "E_T",                 # HOOK_TRANSVERSAL_ISOTROPIC
         17: "E_L",                 # HOOK_TRANSVERSAL_ISOTROPIC
         18: "PR_T",                # HOOK_TRANSVERSAL_ISOTROPIC
