@@ -1,6 +1,11 @@
 include README.md
 include LICENSE
 include VERSION
-exclude test_round_trip.py
 prune data
 include src/fc_model/py.typed
+
+include FC_MODEL_LLM_CONTEXT.md FC_MODEL_API_INDEX_TLDR.md LLM_API_INDEX_FC_MODEL.json
+include docs/FC_INPUT_FORMAT.md HOW_TO_BUILD_PYPI.md build.sh
+include tools/api_index.py tools/check_release.py
+recursive-include examples *.py *.fc
+recursive-include tests *.py *.fc

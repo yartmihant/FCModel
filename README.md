@@ -1,133 +1,67 @@
 # FCModel
 
-Строго типизированная объектная модель для формата Fidesys Case (.fc)
+Библиотека Python для чтения, изменения и записи моделей Fidesys Case (`.fc`, версия формата 3). Узлы, элементы, материалы, нагрузки и закрепления доступны через классы из `fc_model`. Бинарные массивы на диске хранятся в Base64.
 
-FCModel — это библиотека для чтения/создания/записи файлов формата Fidesys Case (`.fc`). Она отражает структуру формата в виде Python‑классов, обеспечивает кодирование/декодирование бинарных полей (Base64) и помогает программно собирать и анализировать модели.
+## Установка и первый пример
 
-## Обзор 
-
-FCModel предназначена для автоматизации работы с моделями конечных элементов в формате Fidesys Case. Библиотека позволяет:
-* Загружать существующие модели из файлов .fc
-* Программно создавать новые модели
-* Модифицировать параметры материалов, нагрузок, закреплений
-* Сохранять изменения в новый файл формата .fc
-
-Поддерживаемые версии Python: ≥ 3.8
-
-## Преимущества
-
-FCModel предоставляет значительные преимущества по сравнению с прямым редактированием файлов формата .fc:
-
-* **Строгая типизация**: Все сущности модели имеют четко определенные типы данных.
-* **Автоматическое кодирование бинарных данных**: Библиотека автоматически обрабатывает Base64-кодирование массивов координат, сеток и других бинарных полей.
-* **Объектная модель** Вместо работы с вложенными JSON-структурами предоставляется удобная объектная модель с понятными методами и свойствами.
-* **Валидация данных** Автоматическая проверка корректности данных при загрузке и сохранении файлов.
-* **Безопасность операций**: Типизированные операции предотвращают случайное повреждение структуры файла.
-
-## Установка
+Требуется Python 3.8 или новее. Выполните в рабочем каталоге:
 
 ```bash
-pip install fc_model
+python -m pip install fc-model
+curl -fL https://raw.githubusercontent.com/yartmihant/FCModel/922f25d8f245ac9e2f4dd3ec64d9b65cc660b235/tests/data/simple_cube.fc -o simple_cube.fc
 ```
 
-Либо скачать этот репозиторий и установить из исходников:
-```bash
-python3 -m pip install -e .
-```
-
-## Быстрый старт
+[Скачать исходный куб, 3,4 КБ](https://raw.githubusercontent.com/yartmihant/FCModel/922f25d8f245ac9e2f4dd3ec64d9b65cc660b235/tests/data/simple_cube.fc). Следующий код выводит число узлов и элементов, создаёт материал Steel, задаёт ему плотность и проверяет её после записи в новый файл.
 
 ```python
 from fc_model import FCModel
 
-# Загрузка модели из файла
-m = FCModel.load("path/to/model.fc")
+model = FCModel.load("simple_cube.fc")
+print(len(model.mesh.nodes_ids), len(model.mesh))  # 27 узлов, 8 элементов HEX8
+assert len(model.mesh["HEX8"]) == 8
+steel = model.add_material("Steel")
+steel.add_property("common", "DENSITY", 7850.0, "USUAL")
+model.save("cube-steel.fc")
 
-# ... чтение/изменение данных модели ...
-
-# Сохранение в файл
-m.save("path/to/output.fc")
+saved = FCModel.load("cube-steel.fc")
+material = saved.materials[steel.id]
+density, = material.properties["common"][0]
+assert material.name == "Steel" and density.name == "DENSITY"
+assert density.data.value.data.tolist() == [7850.0]
 ```
 
-Для создания пустой модели используйте конструктор без аргументов: `FCModel()`.
+Чтобы назначить созданный материал блоку, перед сохранением установите `model.blocks[block_id].material_id = steel.id`. Все элементы с этим `block_id` получат общее назначение.
 
-## Основные классы
+## Как выбрать пример
 
-- FCModel: корневой класс модели. Поля соответствуют разделам спецификации: `header`, `coordinate_systems`, `mesh`, `blocks`, `materials`, `property_tables`, `loads`, `restraints`, `initial_sets`, `sets`, `contact_constraints`, `coupling_constraints`, `periodic_constraints`, `receivers`, `settings`.
-- FCMesh, FCElement: сетка (узлы/элементы) и элемент. Mesh кодирует/декодирует массивы `nids`, `nodes`, `elemids`, `elem_types`, `elem_blocks`, `elem_orders`, `elem_parent_ids`, `elems`.
-- FCBlock: блок элементов (связь элементов с материалами и свойствами). Поддерживает опциональные поля `steps` и `material` (многошаговая привязка материалов).
-- FCCoordinateSystem: система координат (id, type, name, origin, dir1, dir2) с Base64‑кодированием векторов.
-- FCMaterial, FCMaterialProperty: материал и его свойства, сгруппированные по разделам (elasticity/common/thermal/...). Поддерживаются константы/табличные зависимости/формулы.
-- FCPropertyTable: таблица свойств (SHELL/BEAM/LUMPMASS/SPRING);
-- FCLoad, FCRestraint, FCInitialSet: нагрузки, закрепления, начальные условия. Поддерживают массивы назначения `apply_to` (в т.ч. строку "all"), зависимости компонент и шаги.
-- FCSet: узловые/граневые наборы (`nodesets`, `sidesets`).
-- FCConstraint: контактные/связывающие/периодические ограничения (структуры переносятся как есть, с дополнительными свойствами).
-- FCReceiver: набор приёмников результатов.
-- FCValue, FCData, FCDependencyColumn: служебные классы для представления значений (массив/формула) и табличных зависимостей (тип + столбцы аргументов).
+В сборке с документацией исходный текст любого рецепта можно открыть командой `python -m inspect fc_model.examples.block`, подставив нужное имя модуля. Второй входной файл, сетка из двух тетраэдров с разреженными ID, входит в комплект. Скопируйте его из установленного пакета в рабочий каталог:
 
-## Константы и таблицы кодов
-
-В модуле реэкспортированы основные карты из доменных модулей, чтобы их можно было импортировать напрямую:
-
-- Материалы (`from fc_model import ...`):
-  - `FC_MATERIAL_PROPERTY_NAMES_KEYS`, `FC_MATERIAL_PROPERTY_NAMES_CODES`
-  - `FC_MATERIAL_PROPERTY_TYPES_KEYS`, `FC_MATERIAL_PROPERTY_TYPES_CODES`
-
-- Нагрузки/ГУ/НУ:
-  - `FC_LOADS_TYPES_KEYS`, `FC_LOADS_TYPES_CODES`
-  - `FC_RESTRAINT_FLAGS_KEYS`, `FC_RESTRAINT_FLAGS_CODES`
-  - `FC_INITIAL_SET_TYPES_KEYS`, `FC_INITIAL_SET_TYPES_CODES`
-
-- Сетка:
-  - `FC_ELEMENT_TYPES_KEYID`, `FC_ELEMENT_TYPES_KEYNAME`
-
-- Зависимости (`FCData`):
-  - `FC_DEPENDENCY_TYPES_KEYS`, `FC_DEPENDENCY_TYPES_CODES`
-
-Пример использования констант:
-```python
-from fc_model import FC_MATERIAL_PROPERTY_NAMES_KEYS
-names = FC_MATERIAL_PROPERTY_NAMES_KEYS["elasticity"]
-print(names[0])  # YOUNG_MODULE
+```bash
+python -c "from importlib.resources import read_binary; from pathlib import Path; Path('sparse.fc').write_bytes(read_binary('fc_model.examples', 'sparse.fc'))"
 ```
 
-## Пример: модификация материала
-```python
-from fc_model import FCModel, FCMaterial, FCMaterialProperty, FCData
+| Задача | Команда запуска после установки |
+|---|---|
+| Создать материал на кубе и проверить плотность | `python -m fc_model.examples.material simple_cube.fc output/material.fc` |
+| Получить координаты узлов элемента в порядке связности | `python -m fc_model.examples.connectivity sparse.fc output/connectivity.fc` |
+| Назначить материал блоку и прочитать константу, формулу и таблицу | `python -m fc_model.examples.block sparse.fc output/block.fc` |
+| Задать набор и закрепить три узла | `python -m fc_model.examples.restraint sparse.fc output/restraint.fc` |
+| Перенумеровать сетку и проверить объёмную и точечную нагрузки | `python -m fc_model.examples.compress sparse.fc output/compress.fc` |
 
-m = FCModel("case.fc")
-mat_id = next(iter(m.materials))
-mat = m.materials[mat_id]
+Каждый сценарий самостоятельно загружает исходный файл, создаёт выходной каталог и проверяет результат после повторной загрузки. В исходном дереве примеры расположены в каталоге `examples/`.
 
-# Добавим свойство плотности (common.USUAL -> DENSITY) как константу
-prop = FCMaterialProperty(
-    type="USUAL",
-    name="DENSITY",
-    data=FCData(data="", dep_type=0, dep_data="")
-)
-mat.properties.setdefault("common", [[]])[0].append(prop)
+## Документация
 
-m.save("case_updated.fc")
+[Руководство по объектной модели](https://github.com/yartmihant/FCModel/blob/main/FC_MODEL_LLM_CONTEXT.md) · [Спецификация Fidesys Case](https://github.com/yartmihant/FCModel/blob/922f25d8f245ac9e2f4dd3ec64d9b65cc660b235/docs/FC_INPUT_FORMAT.md) · [Исходники API](https://github.com/yartmihant/FCModel/tree/922f25d8f245ac9e2f4dd3ec64d9b65cc660b235/src/fc_model)
+
+Прочитать краткую справку установленной сборки (включая Python 3.8):
+
+```bash
+python -c "from importlib.resources import read_text; print(read_text('fc_model', 'FC_MODEL_API_INDEX_TLDR.md', encoding='utf-8'))"
 ```
 
-## Соответствие спецификации
+Тем же способом читаются подробное руководство `FC_MODEL_LLM_CONTEXT.md`, спецификация `FC_INPUT_FORMAT.md` и машиночитаемый индекс `LLM_API_INDEX_FC_MODEL.json`. При загрузке библиотека проверяет, в частности, размеры массивов сетки и длину связности. Примеры дополнительно проверяют значения и физические назначения после сохранения.
 
-Каноническое описание формата Fidesys Case: [docs/FC_INPUT_FORMAT.md](docs/FC_INPUT_FORMAT.md). Его синхронизированная копия поставляется в [src/fc_model/FC_INPUT_FORMAT.md](src/fc_model/FC_INPUT_FORMAT.md).
+В линии 1.3 коды ортотропной упругости 11–13 соответствуют `ORTOTHROPIC_EX`, `ORTOTHROPIC_EY` и `ORTOTHROPIC_EZ`. Прежнее имя кода 11 `VOIGT_YOUNG_MODULE` удалено. Пустой тип скалярной зависимости читается как константа, пустая пара типа и значения — как 0.0. С версии 1.3.1 `FCModel.compress()` обновляет ID элементов у объёмных нагрузок и сохраняет координаты, находящиеся в массиве назначения точечных нагрузок.
 
-Основные свойства формата и библиотеки:
-
-* Структура файла: JSON с бинарными вставками в Base64
-* Кодировка: UTF-8
-* Версия формата: 3
-* Автоматическое кодирование/декодирование бинарных полей
-* Поддержка разделов формата через объектную модель; наличие поля в спецификации само по себе не подтверждает его поддержку библиотекой
-
-## Обратная связь
-
-Если вы нашли ошибку или у вас есть предложение по улучшению — напишите на antonov@cae-fidesys.com.
-
-
-## Смотрите так же
-
-* [FCModel на PyPI](https://pypi.org/project/fc-model/)
-* [FCModel на github](https://github.com/artmihant/fcmodel)
+С версии 1.4.0 передавайте координаты точечных нагрузок как тройку XYZ, плоскую последовательность троек или массив формы (N, 3). Например, `model.add_load("point", "PointDeadForce", [[1.25, -2.5, 0.75]])` сохраняет координаты в `float64`. То же представление применяется для `PointTrackingForce` и `PointHydrodynamicForce`.

@@ -1,0 +1,279 @@
+{
+  "classes": {
+    "FCBlock": {
+      "constructor": "(id=0, cs_id=0, material_id=0, property_id=0)",
+      "fields": [
+        "cs_id",
+        "id",
+        "material",
+        "material_id",
+        "orientation_id",
+        "property_id",
+        "steps"
+      ],
+      "methods": {
+        "decode": "(src_data)",
+        "encode": "()"
+      }
+    },
+    "FCConstraint": {
+      "constructor": "(id=0, name='', type_val='')",
+      "fields": [
+        "id",
+        "master",
+        "name",
+        "properties",
+        "slave",
+        "type"
+      ],
+      "methods": {
+        "decode": "(src_data, kind='contact')",
+        "encode": "(kind='contact')"
+      }
+    },
+    "FCCoordinateSystem": {
+      "constructor": "(id=0, name='', type_name='cartesian')",
+      "fields": [
+        "dir1",
+        "dir2",
+        "id",
+        "name",
+        "origin",
+        "type"
+      ],
+      "methods": {
+        "decode": "(src_data)",
+        "encode": "()"
+      }
+    },
+    "FCData": {
+      "constructor": "(value, type_code='CONSTANT', table=None)",
+      "fields": [
+        "table",
+        "type",
+        "value"
+      ],
+      "methods": {
+        "__len__": "()",
+        "constant": "(values)",
+        "decode": "(data, dep_type, dep_data)",
+        "encode": "()",
+        "formula": "(expr)",
+        "remap_column": "(dep_type_name, mapping)"
+      }
+    },
+    "FCDependencyColumn": {
+      "constructor": "(type, value)",
+      "fields": [
+        "type",
+        "value"
+      ],
+      "methods": {}
+    },
+    "FCElement": {
+      "constructor": "(src_element)",
+      "fields": [
+        "block",
+        "id",
+        "nodes",
+        "order",
+        "parent_id",
+        "type"
+      ],
+      "methods": {
+        "encode": "()"
+      }
+    },
+    "FCInitialSet": {
+      "constructor": "(id=0)",
+      "fields": [
+        "apply",
+        "cs_id",
+        "data",
+        "flags",
+        "id",
+        "name",
+        "type"
+      ],
+      "methods": {
+        "decode": "(src_initial_set)",
+        "encode": "()"
+      }
+    },
+    "FCLoad": {
+      "constructor": "(id=0, name='')",
+      "fields": [
+        "apply",
+        "case",
+        "cs_id",
+        "data",
+        "id",
+        "name",
+        "step",
+        "type"
+      ],
+      "methods": {
+        "decode": "(src_load)",
+        "encode": "()"
+      }
+    },
+    "FCMaterial": {
+      "constructor": "(id=0, name='')",
+      "fields": [
+        "id",
+        "name",
+        "properties"
+      ],
+      "methods": {
+        "add_property": "(group_name, property_name, values, property_type=None)",
+        "decode": "(src_material)",
+        "encode": "()"
+      }
+    },
+    "FCMaterialProperty": {
+      "constructor": "(type, name, data)",
+      "fields": [
+        "data",
+        "name",
+        "type"
+      ],
+      "methods": {}
+    },
+    "FCMesh": {
+      "constructor": "()",
+      "fields": [
+        "elements",
+        "max_id",
+        "nodes_ids",
+        "nodes_list",
+        "nodes_xyz"
+      ],
+      "methods": {
+        "__getitem__": "(key)",
+        "__iter__": "()",
+        "__len__": "()",
+        "add": "(item)",
+        "compress": "()",
+        "decode": "(src_mesh)",
+        "encode": "()",
+        "reindex": "(index_map)"
+      }
+    },
+    "FCModel": {
+      "constructor": "()",
+      "fields": [
+        "blocks",
+        "contact_constraints",
+        "coordinate_systems",
+        "coupling_constraints",
+        "header",
+        "imported_sections",
+        "initial_sets",
+        "loads",
+        "materials",
+        "mesh",
+        "nodesets",
+        "orientations",
+        "periodic_constraints",
+        "property_tables",
+        "receivers",
+        "restraints",
+        "settings",
+        "sidesets"
+      ],
+      "methods": {
+        "add_coordinate_system": "(name, type_name='cartesian')",
+        "add_initial_set": "(type, apply_to, *, flags=None, cs_id=0, data=None)",
+        "add_load": "(name, type, apply_to, *, cs_id=0, data=None)",
+        "add_material": "(name)",
+        "add_material_property": "(material_id, group_name, property_name, values, property_type=None)",
+        "add_nodeset": "(name, apply_to)",
+        "add_restraint": "(name, flags, apply_to, *, cs_id=0, data=None)",
+        "add_sideset": "(name, apply_to)",
+        "compress": "()",
+        "decode": "(src_data)",
+        "encode": "()",
+        "load": "(filepath)",
+        "save": "(filepath)"
+      }
+    },
+    "FCPropertyTable": {
+      "constructor": "(id=0, type_val='SHELL', name='')",
+      "fields": [
+        "additional_properties",
+        "id",
+        "name",
+        "properties",
+        "type"
+      ],
+      "methods": {
+        "decode": "(src_data)",
+        "encode": "()"
+      }
+    },
+    "FCReceiver": {
+      "constructor": "(id=0, name='', type_val='DISPLACEMENT', dofs=[])",
+      "fields": [
+        "apply",
+        "dofs",
+        "id",
+        "name",
+        "output_step",
+        "type"
+      ],
+      "methods": {
+        "decode": "(src_data)",
+        "encode": "()"
+      }
+    },
+    "FCRestraint": {
+      "constructor": "(id=0)",
+      "fields": [
+        "apply",
+        "case",
+        "cs_id",
+        "data",
+        "flags",
+        "id",
+        "name",
+        "step"
+      ],
+      "methods": {
+        "decode": "(src_restraint)",
+        "encode": "()"
+      }
+    },
+    "FCSet": {
+      "constructor": "(id=0, name='')",
+      "fields": [
+        "apply",
+        "id",
+        "name"
+      ],
+      "methods": {
+        "decode": "(src_data)",
+        "encode": "()"
+      }
+    },
+    "FCValue": {
+      "constructor": "(data, value_type='array')",
+      "fields": [
+        "data",
+        "type"
+      ],
+      "methods": {
+        "__len__": "()",
+        "decode": "(src_data, dtype=dtype('int32'), value_type='array')",
+        "encode": "()",
+        "remap": "(mapping)",
+        "remap_pairs": "(mapping)",
+        "reshape": "(size)"
+      }
+    }
+  },
+  "effects": {
+    "FCModel.compress": "Mutates IDs and their supported references in place. Volume targets follow element IDs. Point target coordinates are preserved."
+  },
+  "scope": "Public domain classes from fc_model.__all__, declared fields, properties, public methods and selected container operations. Signatures show call parameters and defaults without annotations. Constants and TypedDict schemas are omitted.",
+  "version": "1.4.0"
+}

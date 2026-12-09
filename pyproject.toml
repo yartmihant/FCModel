@@ -26,13 +26,16 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://pypi.org/project/fc-model/"
+Source = "https://github.com/yartmihant/FCModel/tree/922f25d8f245ac9e2f4dd3ec64d9b65cc660b235"
+Documentation = "https://github.com/yartmihant/FCModel/blob/main/FC_MODEL_LLM_CONTEXT.md"
 
 [tool.setuptools]
-package-dir = { "" = "src" }
-packages = ["fc_model"]
+package-dir = { "" = "src", "fc_model.examples" = "examples" }
+packages = ["fc_model", "fc_model.examples"]
 
 [tool.setuptools.package-data]
-fc_model = ["py.typed"]
+fc_model = ["py.typed", "FC_MODEL_LLM_CONTEXT.md", "FC_MODEL_API_INDEX_TLDR.md", "LLM_API_INDEX_FC_MODEL.json", "FC_INPUT_FORMAT.md"]
+"fc_model.examples" = ["sparse.fc"]
 
 [tool.setuptools.dynamic]
 version = { file = "VERSION" }

@@ -1,13 +1,39 @@
-## LLM Context for the fc_model library (≥ 1.2)
+# FCModel — руководство по объектной модели
 
-fc_model is a strictly typed Python object model for the Fidesys Case (`.fc`) format.
-Use only the public re-exports from the `fc_model` package root. Do not import from internal modules `fc_model.fc_*`.
+| Задача | Выражение Python | Представление в .fc |
+|---|---|---|
+| Найти узел | `xyz = dict(zip(mesh.nodes_ids, mesh.nodes_xyz))[nid]` | `mesh.nids` — ID, `mesh.nodes` — тройки координат в том же порядке |
+| Обойти сетку или выбрать тип | `for e in mesh`, `mesh["HEX8"].values()` | `mesh.elemids`, `elem_types` и параллельные массивы |
+| Прочитать связность | `mesh[eid].nodes` | Отрезок плоского `mesh.elems`; длину определяет тип элемента |
+| Найти базовый материал элемента | `model.materials[model.blocks[mesh[eid].block].material_id]` | `elem_blocks` → `blocks[].id` → `material_id` → `materials[].id` |
+| Назначить материал блоку | `model.blocks[bid].material_id = mat.id` | `blocks[].material_id` |
+| Прочитать скаляр | `prop.data.value.data.item()` | `constants[i]` в группе свойств при `const_types[i] = 0` |
+| Прочитать назначения набора | `model.nodesets[sid].apply.data`, `model.sidesets[sid].apply.data` | `sets.nodesets[].apply_to` и `sets.sidesets[].apply_to` |
+| Перенумеровать | `model.compress()` | Новые ID и ссылки в соответствующих массивах, получаемых при `save()` |
 
----
+**Исполнимые рецепты.** [Создать материал](examples/material.py) · [Пройти связность](examples/connectivity.py) · [Назначить материал блоку](examples/block.py) · [Набор и закрепление](examples/restraint.py) · [Перенумеровать](examples/compress.py). Команда в установленной сборке: `python -m fc_model.examples.block sparse.fc output/block.fc`. В каталоге исходников: `PYTHONPATH=src python -m examples.block examples/sparse.fc output/block.fc`. Для первого рецепта вход — `tests/data/simple_cube.fc`, для остальных — [сетка с разреженными ID](examples/sparse.fc). [Краткий справочник](FC_MODEL_API_INDEX_TLDR.md) · [JSON-индекс](LLM_API_INDEX_FC_MODEL.json).
+
+### Сетка, топология и шаги
+
+`mesh.nodes_xyz` имеет форму (N, 3), строка i соответствует `mesh.nodes_ids[i]`. В `element.nodes` лежат целые глобальные ID узлов в локальном порядке. В контрольном тетраэдре 70 связность равна [40, 10, 90, 20], а в массиве координат всего пять строк. Словарь ID → строка сохраняет порядок связности даже при разрывах нумерации.
+
+В примере назначения элемент 70 ссылается на блок 3. После присваивания `block.material_id = steel.id` свойства читаются через `saved.materials[saved.blocks[saved.mesh[70].block].material_id]`. Для явного многошагового назначения библиотека предоставляет параллельные списки `block.material["steps"]` и `block.material["ids"]`. Материал для явно указанного шага `step` выбирается выражением `assignment["ids"][assignment["steps"].index(step)]`, где `assignment = block.material`. Сначала проверьте наличие назначения и шага. `block.steps` описывает активность блока; интерполяция или выбор материала для пропущенного шага в API не реализованы.
+
+Узловой набор [40, 10, 90] содержит три глобальных ID. `add_restraint(..., apply_to=ids)` принимает сами назначения, поэтому пример передаёт один список при создании набора и закрепления. В записи грани [70, 3] первое число — глобальный ID элемента, второе — локальный номер грани с нуля. Для TETRA4 грань 3 объединяет локальные вершины 0, 1, 2, то есть узлы 40, 10, 90.
+
+### Значения и зависимости
+
+`FCData.constant(7850.0)` создаёт объект с `type == "CONSTANT"` и одномерным массивом float64 в `value.data`. `FCData.formula("2*time")` сохраняет строку выражения. Для таблицы передайте в `FCData(FCValue(y), "TABLE", [FCDependencyColumn("TABULAR_TIME", FCValue(t))])` массивы значений y и аргументов t. После загрузки читайте `data.value.data`, `data.type` и `data.table[0].value.data`. Рецепт назначения материала проверяет все три формы. `dep_type` и `dep_data` — параметры `FCData.decode()`. В файле им соответствуют коды и аргументы в `const_types` и `const_dep`; значения записаны в `constants`.
+
+### Перенумерация и область проверок
+
+`model.compress()` нумерует коллекции с 1. Он обновляет, среди прочего, связность, ссылки на блоки и материалы, узловые назначения и пары элемент/грань. В объёмных нагрузках пересчитывается ID элемента, в точечных — сохраняются физические координаты. В рецепте результат сверяется после записи по координатам всех вершин нагруженного тетраэдра и по тройке координат силы. Для трёх точечных типов `add_load` принимает плоские тройки XYZ или массив (N, 3) и хранит координаты в float64. После повторной загрузки числовое назначение имеет форму (N, 3). Новые назначения записываются с числом точек в `apply_to_size`; чтение поддерживает также число скалярных координат и сохраняет эту договорённость при записи. Старые целые тройки int32 читаются как координаты и при сохранении переводятся в float64.
+
+При чтении проверяются длины массивов узлов и элементов, размер связности и длины параллельных списков многошагового назначения. Для прикладной проверки после `save()` снова загрузите файл и сравните нужные свойства, назначения и геометрию. Каноническая спецификация в репозитории — `docs/FC_INPUT_FORMAT.md`, локальный ресурс пакета — `FC_INPUT_FORMAT.md`.
 
 ### Versions and compatibility
 
-- Current version: **1.3.1** (read from `VERSION`).
+- Current version: **1.4.0** (read from `VERSION`).
 - Python: ≥ 3.8.
 - Runtime dependency: `numpy ≥ 1.20`.
 - PEP 561 (`py.typed`) — first-party types available to static analysis tools.
@@ -64,14 +90,14 @@ m = FCModel()  # Empty model with default header (version=3) and base coordinate
 
 **Class methods:**
 ```python
-FCModel.load(path: str) -> FCModel          # Read .fc file, decode Base64 fields
-FCModel.decode(data: FCSrcModel) -> FCModel  # Build from dict (already loaded JSON)
+FCModel.load(filepath: str) -> FCModel          # Read .fc file, decode Base64 fields
+FCModel.decode(src_data: FCSrcModel) -> FCModel  # Build from dict (already loaded JSON)
 ```
 
 **Instance methods:**
 ```python
 m.encode() -> FCSrcModel    # Serialize to JSON-ready dict (Base64 for binary)
-m.save(path: str) -> None   # Write to .fc file
+m.save(filepath: str) -> None   # Write to .fc file
 ```
 
 **Helper methods (auto-assign IDs):**
@@ -88,10 +114,10 @@ m.add_sideset(name: str, apply_to: Sequence[int]) -> FCSet
 
 **Index normalization:**
 ```python
-m.compress() -> None  # Renumber all entity IDs to [1, 2, 3, ...], update all cross-references
+m.compress() -> None  # Renumber all entity IDs to [1, 2, 3, ...], update supported references
 ```
 
-**IMPORTANT:** `FCModel("path")` does NOT load a file. Use `FCModel.load("path")`.
+Use `FCModel.load(filepath)` to read a file.
 
 ---
 
@@ -108,11 +134,11 @@ class FCMesh:
 ```python
 mesh.decode(src: FCSrcMesh) -> None    # Populate from source dict (Base64 decode)
 mesh.encode() -> FCSrcMesh             # Serialize (Base64 encode)
-mesh.add(elem: FCElement) -> None      # Add element
+mesh.add(item: FCElement) -> int      # Add element
 mesh.compress() -> Dict[int, int]      # Renumber element IDs to [1,2,3,...], return old→new map
 mesh.reindex(map: Dict[int,int]) -> None  # Apply custom ID mapping
 mesh.max_id -> int                     # Highest element ID
-mesh.nodes_list -> List[int]           # List of node IDs
+mesh.nodes_list -> List[int]           # Flattened element connectivity; may repeat node IDs
 len(mesh)                              # Number of elements
 elem = mesh[id]                        # Get element by ID
 mesh[id] = elem                        # Set element by ID
@@ -254,7 +280,7 @@ An empty scalar dependency type decodes as CONSTANT. An empty value in that comp
 
 ```python
 class FCData:
-    type: Union[int, str]  # 0=CONSTANT, 6=FORMULA, -1=TABLE
+    type: str  # "CONSTANT", "FORMULA", "TABLE" or a dependency name
     value: FCValue         # The data payload
     table: List[FCDependencyColumn]  # Dependency columns (for tabular data)
 ```
@@ -331,7 +357,8 @@ Segment loads: 2=SegmentDeadStress, 4=SegmentTrackingStress, 12=SegmentHeatFlux,
                34=SegmentTrackingEquivalentForce, 40=SegmentFluidFlux
 Node loads:    5=NodeForce, 18=HeatSource, 28=NodeHeatFlux, 29=NodeConvection,
                30=NodeRadiation, 41=NodeFluidFlux, 43=FluidSource
-Volume loads:  17=VolumeHeatSource, 42=VolumeFluidSource, 44=VolumeGravityMassForce
+Point loads:   47=PointDeadForce, 48=PointTrackingForce, 49=PointHydrodynamicForce
+Volume loads:  6=GravityMassForce, 17=VolumeHeatSource, 42=VolumeFluidSource, 44=VolumeGravityMassForce
 ```
 
 ### FCRestraint — Boundary conditions
@@ -385,9 +412,9 @@ class FCInitialSet:
 class FCConstraint:
     id: int
     name: str
-    type: Union[int, str]
-    master: FCValue     # Master surface node IDs
-    slave: FCValue      # Slave surface node IDs
+    type: str
+    master: FCValue     # Master targets (interpret according to constraint kind)
+    slave: FCValue      # Slave targets
     properties: Dict[str, Any]  # Additional type-dependent properties
 ```
 
@@ -596,7 +623,7 @@ For load targets, `compress()` remaps nodal IDs with the node map and volume loa
 
 ```python
 m = FCModel.load("messy_ids.fc")
-m.compress()   # All entity IDs become [1, 2, 3, ...]; all cross-references updated
+m.compress()   # All entity IDs become [1, 2, 3, ...]; supported references updated
 m.save("clean.fc")
 ```
 
@@ -617,7 +644,6 @@ m.settings = {
 
 | Don't | Do instead |
 |-------|-----------|
-| `FCModel("path")` | `FCModel.load("path")` |
 | `from fc_model.fc_materials import ...` | `from fc_model import ...` |
 | Hardcode type codes: `load.type = 1` | Use constant names: `load.type = "FaceDeadStress"` |
 | Manually build Base64 strings | Use `FCValue`, `FCData.constant()`, `FCData.formula()` |

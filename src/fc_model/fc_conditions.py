@@ -1,6 +1,8 @@
 from typing import Dict, Union, cast
 from typing import List, Literal, Optional, TypedDict
+import numpy as np
 from numpy import dtype
+from numpy.typing import ArrayLike, NDArray
 
 from .fc_data import FCData
 from .fc_value import FCValue
@@ -63,6 +65,18 @@ FC_LOADS_TYPES_KEYS = {
 }
 
 FC_LOADS_TYPES_CODES: Dict[str, int] = {code: key for key, code in FC_LOADS_TYPES_KEYS.items()}
+
+
+_POINT_LOAD_TYPES = frozenset({'PointDeadForce', 'PointTrackingForce', 'PointHydrodynamicForce'})
+
+
+def _point_coordinates(values: ArrayLike) -> NDArray[np.float64]:
+    coords = np.asarray(values, dtype='<f8')
+    if coords.ndim == 1 and coords.size % 3 == 0:
+        return coords.reshape(-1, 3)
+    if coords.ndim == 2 and coords.shape[1] == 3:
+        return coords
+    raise ValueError("Point load apply_to must contain XYZ triples")
 
 
 FC_RESTRAINT_FLAGS_KEYS = {
@@ -161,6 +175,7 @@ class FCLoad:
 
     def __init__(self, id: int = 0, name: str = ''):
         self.id = id
+        self._point_size_counts_coordinates = False
         self.step = None
         self.case = None
 
@@ -180,19 +195,32 @@ class FCLoad:
         if 'case' in src_load:
             fc_load.case = list(src_load['case'])
 
-        apply_to = FCValue.decode(src_load['apply_to'], dtype('int32'))
-        apply_to_size = src_load.get('apply_to_size', 0)
-
-        apply_to.reshape(apply_to_size)
-
-        if len(apply_to) != apply_to_size:
-            raise ValueError(
-                f"Load(id={fc_load.id}) apply_to_size mismatch: {len(fc_load.apply)} != {src_load.get('apply_to_size', 0)}"
-            )
+        fc_load.type = FC_LOADS_TYPES_KEYS[src_load['type']]
+        size = src_load.get('apply_to_size', 0)
+        if fc_load.type in _POINT_LOAD_TYPES:
+            # Decode bytes once. Older fc-model releases wrote int32 even for XYZ.
+            apply_to = FCValue.decode(src_load['apply_to'], dtype('uint8'))
+            raw = apply_to.data
+            if isinstance(raw, np.ndarray) and raw.size:
+                if raw.size in (size * 8, size * 24):
+                    values = raw.view('<f8')
+                elif raw.size in (size * 4, size * 12):
+                    values = raw.view('<i4')
+                else:
+                    raise ValueError(f"Load(id={fc_load.id}): inconsistent point payload and apply_to_size={size}")
+                apply_to = FCValue(_point_coordinates(values))
+                fc_load._point_size_counts_coordinates = size == values.size
+            elif size != 0:
+                raise ValueError(f"Load(id={fc_load.id}): empty point payload for apply_to_size={size}")
+            elif isinstance(raw, np.ndarray):
+                apply_to.data = _point_coordinates(raw)
+        else:
+            apply_to = FCValue.decode(src_load['apply_to'], dtype('int32'))
+            apply_to.reshape(size)
+            if len(apply_to) != size:
+                raise ValueError(f"Load(id={fc_load.id}) apply_to_size mismatch: {len(apply_to)} != {size}")
 
         fc_load.apply = apply_to
-        
-        fc_load.type = FC_LOADS_TYPES_KEYS[src_load['type']]
         fc_load.data = []
 
         if 'data' in src_load:
@@ -216,12 +244,19 @@ class FCLoad:
 
     def encode(self) -> FCSrcLoad:
 
+        apply = self.apply
+        size = len(apply)
+        if self.type in _POINT_LOAD_TYPES and isinstance(apply.data, np.ndarray):
+            coords = _point_coordinates(apply.data)
+            apply = FCValue(coords)
+            size = coords.size if self._point_size_counts_coordinates else len(coords)
+
         load_src: FCSrcLoad = {
             'id': self.id,
             'name': self.name,
             'type': FC_LOADS_TYPES_CODES[self.type],
-            'apply_to': self.apply.encode(),
-            'apply_to_size': len(self.apply),
+            'apply_to': apply.encode(),
+            'apply_to_size': size,
             'data': [],
             'dependency_type': [],
             'dep_var_num': [],

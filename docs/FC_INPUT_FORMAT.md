@@ -1,5 +1,7 @@
 # FC Input File (.fc) Structure
 
+Python object mapping and executable examples: [FCModel guide](https://github.com/yartmihant/FCModel/blob/main/FC_MODEL_LLM_CONTEXT.md). The installed guide is available as the UTF-8 resource `fc_model/FC_MODEL_LLM_CONTEXT.md`.
+
 This document describes the JSON structure consumed by `Core/Kernel/FCParser.cpp`.
 
 ## Document authority and provenance
@@ -1040,8 +1042,8 @@ Each record has a load `type` and common control fields:
   "id":              "<int>",          // Unique load ID (optional, used for reference)
   "name":            "<string>",       // Human-readable load name
   "type":            "<int>",          // Load type code (see loads.type table below)
-  "apply_to_size":   "<int>",          // Number of target entities in apply_to array
-  "apply_to":        "<Base64 [int]>", // Target entity IDs (node ids, elem ids, or [elem,face] pairs depending on type)
+  "apply_to_size":   "<int>",          // Number of targets (point loads may also count XYZ scalar entries)
+  "apply_to":        "<Base64 array>", // Integer IDs/pairs, or float64 XYZ coordinates for point loads
   "dependency_type": "[int]",          // Dependency type per data component (see const_types: 0=CONSTANT, 1-5=TABULAR_*, 6=FORMULA)
   "dep_var_size":    "[int]",          // Number of argument points per component for tabular data
   "dep_var_num":     "[double]",       // Argument values (e.g. time or temperature) for tabular components
@@ -1126,7 +1128,7 @@ Special behavior:
 | 41 | NodeFluidFlux | 1 |
 | 43 | FluidSource | 1 |
 
-**Point loads** — `apply_to` is array of 3D coordinates (`[x, y, z, ...]`)
+**Point loads** — `apply_to` is array of 3D coordinates (`[x, y, z, ...]`). In fc-model 1.4 the binary payload is packed float64 XYZ triples. For new assignments fc-model writes the point count. Its reader also accepts scalar counts (3 per point) and retains the input count convention on export. Legacy fc-model int32 triples are recognized by payload length and count and exported as float64.
 
 | Code | Name | `data` components |
 |------|------|-------------------|

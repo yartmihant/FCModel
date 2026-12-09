@@ -10,6 +10,7 @@ from numpy.typing import NDArray
 from .fc_blocks import FCBlock, FCSrcBlock
 from .fc_conditions import FC_INITIAL_SET_TYPES_CODES, FC_INITIAL_SET_TYPES_KEYS, \
     FC_LOADS_TYPES_CODES, FC_LOADS_TYPES_KEYS, FC_RESTRAINT_FLAGS_CODES, FC_RESTRAINT_FLAGS_KEYS, FCInitialSet, FCRestraint, FCLoad, FCSrcInitialSet, FCSrcLoad, FCSrcRestraint
+from .fc_conditions import _POINT_LOAD_TYPES, _point_coordinates
 from .fc_constraint import FCConstraint, FCConstraintKind, FCSrcConstraint, \
     FC_CONTACT_TYPES, FC_CONTACT_METHODS, \
     FC_COUPLING_TYPES_KEYS, FC_COUPLING_TYPES_CODES, \
@@ -113,7 +114,6 @@ _FACE_SEGMENT_LOAD_TYPES: frozenset[str] = frozenset({
 _ELEMENT_LOAD_TYPES = frozenset({
     'GravityMassForce', 'VolumeHeatSource', 'VolumeFluidSource', 'VolumeGravityMassForce',
 })
-_POINT_LOAD_TYPES = frozenset({'PointDeadForce', 'PointTrackingForce', 'PointHydrodynamicForce'})
 _NON_NODAL_LOAD_TYPES = _FACE_SEGMENT_LOAD_TYPES | _ELEMENT_LOAD_TYPES | _POINT_LOAD_TYPES
 
 
@@ -255,14 +255,23 @@ class FCModel:
             group_name=group_name, property_name=property_name, values=v, property_type=property_type
         )
 
-    def _make_apply_value(self, apply_to: Union[str, Sequence[int], NDArray[Any]]) -> FCValue:
+    def _make_apply_value(
+        self, apply_to: Union[str, Sequence[float], Sequence[Sequence[float]], NDArray[Any]],
+        *, point_coordinates: bool = False,
+    ) -> FCValue:
         """
         Внутренний хелпер: формирует FCValue для apply_to.
         - строка (например 'all') хранится как формула
         - последовательность id -> int32 массив
+        - координаты точечной нагрузки -> float64 массив формы (N, 3)
         """
         if isinstance(apply_to, str):
-            return FCValue.decode(apply_to, np.dtype('int32'))
+            value = FCValue.decode(apply_to, np.dtype('<f8' if point_coordinates else 'int32'))
+            if point_coordinates and isinstance(value.data, np.ndarray):
+                value.data = _point_coordinates(value.data)
+            return value
+        if point_coordinates:
+            return FCValue(_point_coordinates(apply_to))
         arr = np.asarray(list(apply_to), dtype=int32)
         return FCValue(arr, 'array')
 
@@ -270,7 +279,7 @@ class FCModel:
         self,
         name: str,
         type: str,
-        apply_to: Union[str, Sequence[int], NDArray[Any]],
+        apply_to: Union[str, Sequence[float], Sequence[Sequence[float]], NDArray[Any]],
         *,
         cs_id: int = 0,
         data: Optional[List[FCData]] = None,
@@ -283,7 +292,7 @@ class FCModel:
         load.name = name
         load.type = type
         load.cs_id = cs_id
-        load.apply = self._make_apply_value(apply_to)
+        load.apply = self._make_apply_value(apply_to, point_coordinates=type in _POINT_LOAD_TYPES)
         load.data = data if data is not None else []
         self.loads.append(load)
         return load

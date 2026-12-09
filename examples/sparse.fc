@@ -1,0 +1,57 @@
+{
+    "header": {
+        "binary": true,
+        "description": "Fidesys Case Format",
+        "types": {
+            "char": 1,
+            "short_int": 2,
+            "int": 4,
+            "double": 8,
+            "FCTYPE": 8
+        },
+        "version": 3
+    },
+    "settings": {},
+    "mesh": {
+        "elem_blocks": "AwAAAAQAAAA=",
+        "elem_orders": "AQAAAAEAAAA=",
+        "elem_parent_ids": "AAAAAAAAAAA=",
+        "elem_types": "AQE=",
+        "elemids": "RgAAAFAAAAA=",
+        "elems": "KAAAAAoAAABaAAAAFAAAAAoAAABaAAAAFAAAAFAAAAA=",
+        "elems_count": 2,
+        "nids": "WgAAACgAAAAUAAAACgAAAFAAAAA=",
+        "nodes": "AAAAAAAAAAAAAAAAAADwPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPA/AAAAAAAA8D8AAAAAAAAAAAAAAAAAAAAAAAAAAAAA8D8AAAAAAADwPwAAAAAAAPA/",
+        "nodes_count": 5
+    },
+    "blocks": [
+        {
+            "id": 3,
+            "material_id": 1,
+            "property_id": -1,
+            "cs_id": 1
+        },
+        {
+            "id": 4,
+            "material_id": 1,
+            "property_id": -1,
+            "cs_id": 1
+        }
+    ],
+    "coordinate_systems": [
+        {
+            "id": 1,
+            "type": "cartesian",
+            "name": "base",
+            "origin": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "dir1": "AAAAAAAA8D8AAAAAAAAAAAAAAAAAAAAA",
+            "dir2": "AAAAAAAAAAAAAAAAAADwPwAAAAAAAAAA"
+        }
+    ],
+    "materials": [
+        {
+            "id": 1,
+            "name": "Original"
+        }
+    ]
+}
